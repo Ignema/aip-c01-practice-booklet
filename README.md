@@ -48,7 +48,7 @@ A small, serverless study app for the **AWS Certified Generative AI Developer �
 ## Prerequisites
 
 - AWS CLI v2 and bash (Linux, macOS, WSL or Git Bash on Windows).
-- An AWS account and Region where both models are available **through the inference profiles you choose**. Defaults: `us.anthropic.claude-opus-5-5` (generator) and `us.openai.gpt-6.2-astra` (judge). Override with parameters, e.g. `global.` profiles are ~10 % cheaper; geographic (`us.`, `eu.`) profiles keep traffic in that geography.
+- An AWS account and Region where both models are available **through the inference profiles you choose**. Defaults: `us.anthropic.claude-opus-5-5` (generator) and `us.openai.gpt-6.2-astra` (judge). Override with parameters, e.g. `global.` profiles are about 10% cheaper; geographic (`us.`, `eu.`) profiles keep traffic in that geography.
 - Permission to create IAM roles (the stack uses `CAPABILITY_IAM`).
 
 ## Deploy
@@ -90,7 +90,7 @@ After UI changes, `python tools/make_screenshots.py` re-renders the README scree
 
 ## Cost
 
-With the default models, one saved question costs roughly **$0.05–0.06** (generator ~2k tokens, judge ~0.7k; more when retries happen). Everything else is pay-per-use and close to free at study-group scale; CloudFront, Cognito, DynamoDB on-demand and Lambda all have free tiers. Three custom metrics (~$0.30 each per month) and one alarm.
+With the default models, one saved question costs roughly **$0.05–0.06** (generator about 2k tokens, judge about 0.7k; more when retries happen). Everything else is pay-per-use and close to free at study-group scale; CloudFront, Cognito, DynamoDB on-demand and Lambda all have free tiers. Three custom metrics (about $0.30 each per month) and one alarm.
 
 ## Clean up
 
