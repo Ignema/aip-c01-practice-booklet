@@ -17,6 +17,7 @@ qs = json.loads((DEMO / "sample-questions.json").read_text(encoding="utf-8"))
 (DEMO / "sample-data.js").write_text("window.DEMO_QUESTIONS = " + json.dumps(qs, ensure_ascii=False) + ";\n", encoding="utf-8")
 html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
 html = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\n?', "", html)          # file:// pages: CSP 'self' doesn't apply
+html = html.replace('<script src="theme.js"></script>', '<script src="../../ui/theme.js"></script>')
 html = html.replace('href="styles.css"', 'href="../../ui/styles.css"').replace('href="favicon.svg"', 'href="../../ui/favicon.svg"')
 html = html.replace('<script src="config.js"></script>', '<script src="sample-data.js"></script>\n<script src="mock.js"></script>')
 html = html.replace('<script src="app.js"></script>', '<script src="../../ui/app.js"></script>\n<script src="driver.js"></script>\n'

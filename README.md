@@ -28,7 +28,8 @@ A small, serverless study app for the **AWS Certified Generative AI Developer �
 - **Generate**: pick a topic, ask for 1–5 questions. A Step Functions workflow drafts each with the generator model, has the judge answer it *without seeing the key*, and retries with the judge's feedback (up to 3 attempts). A question is kept only if the judge's blind answer matches the key, there is exactly one defensible answer, and the score is ≥ 8/10.
 - **Practise**: rounds of 10/20/all, unseen-first / unseen-only / missed-only, bubble-sheet UI, explanations after each answer.
 - **Progress**: per user, stored server-side (keyed by the verified Cognito `sub`), resettable per topic or all.
-- **Share**: copy any question as text or as a PNG card, before answering (clean question) or after (your pick, the key and the explanation).
+- **Share**: copy any question as text or as a PNG card, before answering (clean question) or after (your pick, the key and the explanation); the card matches the current theme.
+- **Light and dark**: follows the system setting, with a toggle in the header that remembers your choice.
 
 ## Design notes (and the exam topic behind each)
 

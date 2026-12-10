@@ -5,6 +5,8 @@ window.QGEN = { region: "us-east-1", apiUrl: "https://demo.invalid", clientId: "
 sessionStorage.setItem("qgen.tokens", JSON.stringify({ access: "demo", refresh: "demo", exp: Date.now() + 36e5, username: "demo" }));
 localStorage.setItem("qgen.roundSize", "10");
 localStorage.setItem("qgen.roundMode", "first");
+const _theme = new URLSearchParams(location.search).get("theme");
+if (_theme) document.documentElement.dataset.theme = _theme;   // ?theme=dark for screenshots
 
 const DEMO_TOPICS = [
   "agents", "chunking", "customization", "data-processing", "evaluation", "guardrails", "identity-access",

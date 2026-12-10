@@ -374,7 +374,9 @@ function questionText() {
 function questionPng() {
   const d = shareData(), need = d.key.length;
   const W = 1080, P = 56, IN = W - 2 * P, S = 2;
-  const C = { paper: "#f4efe4", card: "#fbf8f1", ink: "#1d1b17", ink2: "#5b554a", rule: "#cfc5b0", accent: "#c8401e", ok: "#2f6b3a" };
+  const css = getComputedStyle(document.documentElement), v = (n) => css.getPropertyValue(n).trim();
+  const C = { paper: v("--paper"), card: v("--card"), ink: v("--ink"), ink2: v("--ink-2"), rule: v("--rule"), accent: v("--accent"), ok: v("--ok"),
+              bank: v("--bank"), expl: v("--expl-ink"), onFill: v("--on-fill"), rightBg: v("--right-bg"), wrongBg: v("--wrong-bg") };
   const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif', MONO = '"Cascadia Mono", Consolas, monospace';
   const cv = document.createElement("canvas"), ctx = cv.getContext("2d");
   const wrap = (text, font, width) => {
@@ -406,7 +408,7 @@ function questionPng() {
   ctx.textBaseline = "alphabetic"; let y = P + 22;
   ctx.font = F.kick; ctx.fillStyle = C.ink2; ctx.fillText(`AIP-C01 PRACTICE BOOKLET · ${d.topic.toUpperCase()}`.slice(0, 70), P, y);
   ctx.font = F.stamp; const sw = ctx.measureText(d.source.toUpperCase()).width;
-  ctx.strokeStyle = d.q.source === "bank" ? "#2d5a87" : C.ok; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 2;
+  ctx.strokeStyle = d.q.source === "bank" ? C.bank : C.ok; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 2;
   ctx.strokeRect(W - P - sw - 18, y - 17, sw + 18, 26); ctx.fillText(d.source.toUpperCase(), W - P - sw - 9, y + 1);
   y += 22; ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(P, y); ctx.lineTo(W - P, y); ctx.stroke();
   y += 40; ctx.font = F.stem; ctx.fillStyle = C.ink;
@@ -417,13 +419,13 @@ function questionPng() {
     const lines = opts[i], h = Math.max(44, lines.length * 29 + 18);
     const right = d.revealed && d.key.includes(L), wrongPick = d.revealed && !right && d.picked.has(L);
     if (right || wrongPick) {
-      ctx.fillStyle = right ? "rgba(47,107,58,.09)" : "rgba(200,64,30,.08)"; ctx.strokeStyle = right ? C.ok : C.accent; ctx.lineWidth = 1.5;
+      ctx.fillStyle = right ? C.rightBg : C.wrongBg; ctx.strokeStyle = right ? C.ok : C.accent; ctx.lineWidth = 1.5;
       ctx.fillRect(P - 10, y - 6, IN + 20, h); ctx.strokeRect(P - 10, y - 6, IN + 20, h);
     }
     const cx = P + 18, cy = y + 16;
     ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2);
     if (right || wrongPick) { ctx.fillStyle = right ? C.ok : C.accent; ctx.fill(); } else { ctx.strokeStyle = C.ink; ctx.lineWidth = 1.6; ctx.stroke(); }
-    ctx.font = F.bub; ctx.fillStyle = right || wrongPick ? "#fff" : C.ink; ctx.textAlign = "center"; ctx.fillText(L, cx, cy + 6); ctx.textAlign = "left";
+    ctx.font = F.bub; ctx.fillStyle = right || wrongPick ? C.onFill : C.ink; ctx.textAlign = "center"; ctx.fillText(L, cx, cy + 6); ctx.textAlign = "left";
     ctx.font = F.opt; ctx.fillStyle = C.ink; let ly = y + 22;
     for (const l of lines) { ctx.fillText(l, P + 52, ly); ly += 29; }
     y += h + 10;
@@ -433,7 +435,7 @@ function questionPng() {
     ctx.fillStyle = C.ink; ctx.fillRect(P, y - 4, 3, expl.length * 27 + 44);
     ctx.font = F.verdict; ctx.fillStyle = ok ? C.ok : C.accent;
     ctx.fillText(ok ? `ANSWER — ${d.key.join(" + ")}` : `ANSWER — ${d.key.join(" + ")}   (MARKED ${mine || "—"})`, P + 20, y + 16); y += 44;
-    ctx.font = F.expl; ctx.fillStyle = "#2f2c26";
+    ctx.font = F.expl; ctx.fillStyle = C.expl;
     for (const l of expl) { ctx.fillText(l, P + 20, y); y += 27; }
     y += 10;
   }
@@ -491,6 +493,16 @@ $("logout").addEventListener("click", signOut);
 $("check-btn").addEventListener("click", check);
 $("next-btn").addEventListener("click", next);
 $("gen-btn").addEventListener("click", generate);
+// theme toggle: label shows the theme you would switch to
+const isDark = () => document.documentElement.dataset.theme === "dark" ||
+  (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+const themeLabel = () => { $("theme-btn").textContent = isDark() ? "Light" : "Dark"; };
+$("theme-btn").addEventListener("click", () => {
+  const next = isDark() ? "light" : "dark";
+  document.documentElement.dataset.theme = next; localStorage.setItem("qgen.theme", next); themeLabel();
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", themeLabel);
+themeLabel();
 $("copy-txt").addEventListener("click", (e) => copyText(e.currentTarget));
 $("copy-png").addEventListener("click", (e) => copyImage(e.currentTarget));
 $("retry-btn").addEventListener("click", () => startRound(shuffle([...state.missed])));
