@@ -1,0 +1,7 @@
+Data processing
+Mixed docs, images, A/V → JSON fields -> BDA: 1 project, 1 blueprint per type (auto-matched), document splitting
+Blueprint verbs -> Extract · normalize ("NY"→"New York") · transform (split, custom types) · validate
+Validate quality, detect anomalies -> Glue Data Quality (DQDL in ETL + catalog anomaly detection)
+Lineage / source inventory -> Glue Data Catalog + tag outputs with source metadata
+Redact PII in text / find PII in S3 -> Comprehend (real-time detect, batch redact) / Macie (discover only)
+Scanned docs / speech -> Textract / Transcribe (streaming for real time)

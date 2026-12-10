@@ -1,0 +1,8 @@
+Customization: decide by the input you have
+Changing facts, must cite -> RAG
+Labeled input→output pairs -> Fine-tuning (JSONL in S3, Converse format)
+Large unlabeled domain corpus -> Continued pre-training
+Teacher outputs / invocation logs -> Distillation
+Rewards / feedback, few labels -> Reinforcement fine-tuning
+Own open weights → serverless Bedrock -> Custom Model Import
+Classify text into your categories -> Comprehend custom classifier (not a fine-tuned FM)

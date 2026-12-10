@@ -1,0 +1,11 @@
+Logging & monitoring: which source
+Prompts, responses, tokens, caller ARN -> Invocation logging (off by default, per Region. Text/image/embedding delivery)
+Per-document ingestion status -> KB logs (EMBEDDING_FAILED, RESOURCE_IGNORED)
+Who called what, when (no content) -> CloudTrail · log file validation = tamper-evident
+Agent reasoning steps -> Pre-processing + orchestration + post-processing traces
+End-to-end spans -> OTEL/ADOT → CloudWatch GenAI / AgentCore Observability
+Adaptive thresholds, baselines -> CloudWatch anomaly detection
+Per-tool token metrics from logs -> Metric filters on invocation logs (Converse requestMetadata)
+Chargeback per team or tenant -> Application inference profiles + cost allocation tags
+Diagnose root cause -> Dashboards, logs, traces (alarms only notify)
+Retention / immutability -> S3 Object Lock compliance · lifecycle expire (transition only archives)

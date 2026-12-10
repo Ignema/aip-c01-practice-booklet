@@ -1,0 +1,9 @@
+Agents
+Config-based agent, AWS runs the loop -> AgentCore harness NEW (replaces Bedrock Agents Classic, maintenance since 2026-07-30)
+Your framework code (Strands, LangGraph), hours-long -> AgentCore Runtime (port 8080, /invocations, /ping, ARM64, 8 h)
+APIs → MCP tools for any framework -> AgentCore Gateway · prebuilt MCP server for AWS services
+Tool runs in your app / on-prem / user approves -> Return of control (classic) = custom function (harness)
+Remember within vs. across sessions -> AgentCore Memory: short-term + long-term strategies (semantic, summary, preferences)
+Specialists coordinated -> Supervisor + sub-agents (Strands agents-as-tools)
+Fixed sequence vs. open-ended -> Step Functions / Flows vs. agent (ReAct = reason + act; CoT = reason only)
+Exact math, live data -> Tools (Code Interpreter, APIs), never training

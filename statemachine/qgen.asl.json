@@ -1,0 +1,303 @@
+{
+  "Comment": "Practice-question generator: prompt versions from AppConfig; generator drafts, a second model judges blind, up to 3 attempts",
+  "QueryLanguage": "JSONata",
+  "StartAt": "Open AppConfig session",
+  "States": {
+    "Open AppConfig session": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:appconfigdata:startConfigurationSession",
+      "Arguments": {
+        "ApplicationIdentifier": "${AppConfigApplication}",
+        "EnvironmentIdentifier": "${AppConfigEnvironment}",
+        "ConfigurationProfileIdentifier": "${AppConfigProfile}"
+      },
+      "Assign": {
+        "runInput": "{% $states.input %}",
+        "cfgToken": "{% $states.result.InitialConfigurationToken %}"
+      },
+      "Next": "Read active prompt versions"
+    },
+    "Read active prompt versions": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:appconfigdata:getLatestConfiguration",
+      "Arguments": {
+        "ConfigurationToken": "{% $cfgToken %}"
+      },
+      "Assign": {
+        "promptCfg": "{% $parse($states.result.Configuration) %}"
+      },
+      "Output": "{% $runInput %}",
+      "Next": "Load topic notes"
+    },
+    "Load topic notes": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:s3:getObject",
+      "Arguments": {
+        "Bucket": "${SourceBucket}",
+        "Key": "{% $states.input.topic & '.txt' %}"
+      },
+      "Assign": {
+        "topic": "{% $states.input.topic %}",
+        "source": "{% $states.result.Body %}",
+        "topicLabel": "{% $exists($states.input.title) ? $states.input.title : $states.input.topic %}",
+        "lines": "{% $split($states.result.Body, '\\n').$trim($)[$length($) > 25] %}",
+        "offset": "{% $floor($random() * 1000) %}",
+        "genPrompt": "{% $exists($runInput.generatorPrompt) ? $runInput.generatorPrompt : $promptCfg.generatorPrompt %}",
+        "judgePrompt": "{% $exists($runInput.judgePrompt) ? $runInput.judgePrompt : $promptCfg.judgePrompt %}",
+        "qcount": "{% $exists($states.input.count) ? $min([$states.input.count, 10]) : 3 %}"
+      },
+      "Next": "Make questions"
+    },
+    "Make questions": {
+      "Type": "Map",
+      "Items": "{% [1..$qcount] %}",
+      "MaxConcurrency": 3,
+      "ItemSelector": {
+        "n": "{% $states.context.Map.Item.Value %}"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "Init",
+        "States": {
+          "Init": {
+            "Type": "Pass",
+            "Assign": {
+              "n": "{% $states.input.n %}",
+              "attempt": 1,
+              "feedback": ""
+            },
+            "Next": "Generate"
+          },
+          "Generate": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::aws-sdk:bedrockruntime:converse",
+            "Arguments": {
+              "ModelId": "{% $genPrompt %}",
+              "PromptVariables": {
+                "topic": {
+                  "Text": "{% $topicLabel %}"
+                },
+                "notes": {
+                  "Text": "{% $source %}"
+                },
+                "focus": {
+                  "Text": "{% $lines[($offset + $n - 1) % $count($lines)] %}"
+                },
+                "letter": {
+                  "Text": "{% ['A','B','C','D'][($offset + $n) % 4] %}"
+                },
+                "feedback": {
+                  "Text": "{% ($feedback != '' ? '\\n\\nA reviewer rejected your previous draft. Their feedback: ' & $feedback & '\\nWrite a new question that fixes this.' : '') %}"
+                }
+              },
+              "OutputConfig": {
+                "TextFormat": {
+                  "Type": "json_schema",
+                  "Structure": {
+                    "JsonSchema": {
+                      "Name": "question",
+                      "Schema": "{\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"stem\", \"options\", \"answer\", \"explanation\"], \"properties\": {\"stem\": {\"type\": \"string\"}, \"options\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"A\", \"B\", \"C\", \"D\"], \"properties\": {\"A\": {\"type\": \"string\"}, \"B\": {\"type\": \"string\"}, \"C\": {\"type\": \"string\"}, \"D\": {\"type\": \"string\"}}}, \"answer\": {\"type\": \"string\", \"enum\": [\"A\", \"B\", \"C\", \"D\"]}, \"explanation\": {\"type\": \"string\"}}}"
+                    }
+                  }
+                }
+              }
+            },
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "BedrockRuntime.ThrottlingException",
+                  "BedrockRuntime.ServiceUnavailableException",
+                  "BedrockRuntime.ModelTimeoutException",
+                  "BedrockRuntime.InternalServerException"
+                ],
+                "IntervalSeconds": 3,
+                "MaxAttempts": 4,
+                "BackoffRate": 2,
+                "JitterStrategy": "FULL"
+              }
+            ],
+            "Assign": {
+              "q": "{% $parse(($states.result.Output.Message.Content.Text)[0]) %}"
+            },
+            "Next": "Judge blind"
+          },
+          "Judge blind": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::aws-sdk:bedrockruntime:converse",
+            "Arguments": {
+              "ModelId": "{% $judgePrompt %}",
+              "PromptVariables": {
+                "notes": {
+                  "Text": "{% $source %}"
+                },
+                "question": {
+                  "Text": "{% $q.stem & '\\nA. ' & $q.options.A & '\\nB. ' & $q.options.B & '\\nC. ' & $q.options.C & '\\nD. ' & $q.options.D %}"
+                }
+              },
+              "OutputConfig": {
+                "TextFormat": {
+                  "Type": "json_schema",
+                  "Structure": {
+                    "JsonSchema": {
+                      "Name": "verdict",
+                      "Schema": "{\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"reasoning\", \"your_answer\", \"single_correct\", \"factual_errors\", \"score\", \"feedback\"], \"properties\": {\"reasoning\": {\"type\": \"string\"}, \"your_answer\": {\"type\": \"string\", \"enum\": [\"A\", \"B\", \"C\", \"D\"]}, \"single_correct\": {\"type\": \"boolean\"}, \"factual_errors\": {\"type\": \"string\"}, \"score\": {\"type\": \"integer\"}, \"feedback\": {\"type\": \"string\"}}}"
+                    }
+                  }
+                }
+              }
+            },
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "BedrockRuntime.ThrottlingException",
+                  "BedrockRuntime.ServiceUnavailableException",
+                  "BedrockRuntime.ModelTimeoutException",
+                  "BedrockRuntime.InternalServerException"
+                ],
+                "IntervalSeconds": 3,
+                "MaxAttempts": 4,
+                "BackoffRate": 2,
+                "JitterStrategy": "FULL"
+              }
+            ],
+            "Assign": {
+              "judge": "{% $parse(($states.result.Output.Message.Content.Text)[0]) %}"
+            },
+            "Next": "Record judge metrics"
+          },
+          "Record judge metrics": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::aws-sdk:cloudwatch:putMetricData",
+            "Arguments": {
+              "Namespace": "${MetricNamespace}",
+              "MetricData": [
+                {
+                  "MetricName": "JudgeRejected",
+                  "Unit": "Count",
+                  "Value": "{% ($judge.your_answer = $q.answer and $judge.single_correct and $judge.score >= 8) ? 0 : 1 %}"
+                },
+                {
+                  "MetricName": "JudgeRejected",
+                  "Unit": "Count",
+                  "Dimensions": [
+                    {
+                      "Name": "GeneratorVersion",
+                      "Value": "{% $split($genPrompt, ':')[-1] %}"
+                    }
+                  ],
+                  "Value": "{% ($judge.your_answer = $q.answer and $judge.single_correct and $judge.score >= 8) ? 0 : 1 %}"
+                },
+                {
+                  "MetricName": "JudgeScore",
+                  "Unit": "None",
+                  "Dimensions": [
+                    {
+                      "Name": "GeneratorVersion",
+                      "Value": "{% $split($genPrompt, ':')[-1] %}"
+                    }
+                  ],
+                  "Value": "{% $judge.score %}"
+                }
+              ]
+            },
+            "Catch": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "Next": "Passed?"
+              }
+            ],
+            "Next": "Passed?"
+          },
+          "Passed?": {
+            "Type": "Choice",
+            "Choices": [
+              {
+                "Condition": "{% $judge.your_answer = $q.answer and $judge.single_correct and $judge.score >= 8 %}",
+                "Next": "Save question"
+              },
+              {
+                "Condition": "{% $attempt < 3 %}",
+                "Next": "Retry with feedback"
+              }
+            ],
+            "Default": "Rejected"
+          },
+          "Retry with feedback": {
+            "Type": "Pass",
+            "Assign": {
+              "attempt": "{% $attempt + 1 %}",
+              "feedback": "{% ($judge.your_answer != $q.answer ? 'The reviewer solved it blind and chose ' & $judge.your_answer & ' but your key says ' & $q.answer & ', so the question is ambiguous or the key is wrong. ' : '') & $judge.feedback & ($judge.factual_errors != '' ? ' Factual errors: ' & $judge.factual_errors : '') %}"
+            },
+            "Next": "Generate"
+          },
+          "Save question": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::dynamodb:putItem",
+            "Arguments": {
+              "TableName": "${QuestionsTable}",
+              "Item": {
+                "topic": {
+                  "S": "{% $topic %}"
+                },
+                "id": {
+                  "S": "{% $uuid() %}"
+                },
+                "stem": {
+                  "S": "{% $q.stem %}"
+                },
+                "options": {
+                  "S": "{% $string($q.options) %}"
+                },
+                "answer": {
+                  "S": "{% $q.answer %}"
+                },
+                "explanation": {
+                  "S": "{% $q.explanation %}"
+                },
+                "judgeScore": {
+                  "N": "{% $string($judge.score) %}"
+                },
+                "attempts": {
+                  "N": "{% $string($attempt) %}"
+                },
+                "createdAt": {
+                  "S": "{% $now() %}"
+                },
+                "generatorPrompt": {
+                  "S": "{% $genPrompt %}"
+                },
+                "judgePrompt": {
+                  "S": "{% $judgePrompt %}"
+                }
+              }
+            },
+            "Output": {
+              "status": "saved",
+              "attempts": "{% $attempt %}",
+              "score": "{% $judge.score %}"
+            },
+            "End": true
+          },
+          "Rejected": {
+            "Type": "Pass",
+            "Output": {
+              "status": "rejected",
+              "attempts": "{% $attempt %}",
+              "lastFeedback": "{% $judge.feedback %}"
+            },
+            "End": true
+          }
+        }
+      },
+      "Output": {
+        "topic": "{% $topic %}",
+        "results": "{% $states.result %}"
+      },
+      "End": true
+    }
+  }
+}

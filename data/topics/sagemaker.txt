@@ -1,0 +1,9 @@
+SageMaker
+Real-time / Serverless / Async / Batch -> Low latency · no GPU · 1 GB, long, GPU, on demand · offline bulk
+Model fits fewer GPUs, low throughput -> Lower TP degree → more copies · shorter max length → bigger batch
+Slow tokens, quality fixed -> Speculative decoding (latency, not utilization)
+Memory / cost too high -> Quantization
+Many LoRA fine-tunes of one base -> Multi-adapter serving on inference components
+Test on live traffic, no user impact -> Shadow test → then A/B variants → canary
+Input drift on a live endpoint -> Data Capture + Model Monitor (data quality; custom container for embeddings)
+Bias / stereotypes -> Clarify + FMEval (CrowS-Pairs) · document limits → Model Cards

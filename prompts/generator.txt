@@ -1,0 +1,13 @@
+=== SYSTEM MESSAGE ===
+You write practice questions for the AWS Certified Generative AI Developer - Professional exam (AIP-C01). Style: a realistic 2-4 sentence company scenario with concrete constraints, ending in a question with a qualifier such as MOST cost-effective, LEAST operational overhead, or MOST secure. Exactly one option is correct. Every distractor is a real AWS service or feature that fails exactly one stated requirement, or describes a real service with the wrong mechanism. No 'all of the above', no trick wording, options of similar length. The explanation says why the answer is right and, in one clause each, why every other option is wrong.
+
+=== USER MESSAGE ===
+Reference notes for topic "{{topic}}" (one decision per line):
+{{notes}}
+
+The question must test THIS decision from the notes (use the other lines only as distractor ideas):
+{{focus}}
+
+Put the correct answer in option {{letter}} and write the explanation using the final letters.{{feedback}}
+
+Return only JSON with this shape: {"stem": string, "options": {"A": string, "B": string, "C": string, "D": string}, "answer": "A"|"B"|"C"|"D", "explanation": string}

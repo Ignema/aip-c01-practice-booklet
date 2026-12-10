@@ -1,0 +1,14 @@
+Guardrails
+Hate, insults, sexual, violence, misconduct, prompt attack -> Content filters (strength None–High, input/output). Medium = fewer false positives
+Whole subject (investment advice) -> Denied topic (describe it, no negatives)
+Exact strings, emojis, competitor names -> Word filter (exact match only, never for PII or topics)
+PII / custom regex -> Sensitive info: BLOCK vs ANONYMIZE (console "Mask"), per direction
+Hallucination vs. source -> Contextual grounding (grounding + relevance scores 0–1)
+Verify against formal rules, explain why -> Automated Reasoning
+Prompt attack needs input tags (guardContent) so the system prompt isn't evaluated.
+Non-Bedrock / SageMaker model → ApplyGuardrail (INPUT before, OUTPUT after).
+Which policy fired → trace + GuardrailPolicyType (GuardrailContentSource = input vs output only).
+Enforce on every call → IAM bedrock:GuardrailIdentifier · NEW account / org-level enforcement.
+Production uses a version, not the draft · different strictness per audience → separate guardrails, selected per request.
+Standard tier (50+ languages, more accurate) requires a cross-Region guardrail profile. Classic = EN/FR/ES.
+KB guardrails don't filter retrieved chunks → redact PII before ingestion (Comprehend).

@@ -1,0 +1,11 @@
+Retrieval levers
+Right docs ranked low / top-k noise -> Reranker (cross-encoder) + score threshold. Retrieve wide, rerank narrow
+Exact codes, citations, SKUs -> Hybrid search (BM25 + vector)
+Wrong year / tenant / department -> Metadata filter (.metadata.json sidecar). Implicit = model-generated filter
+Complex multi-part question -> Query decomposition
+Tables, charts, images, A/V in docs -> BDA or FM parser (default parser = text only)
+Rows in a database -> Structured data retrieval (NL→SQL on Redshift) / text-to-SQL
+Retrieval dead after a code change -> Embedding model mismatch → re-embed
+Answer + citations, least effort -> RetrieveAndGenerate · Retrieve = chunks only
+Summarize a whole long document -> Chunk → summarize each → merge (map-reduce)
+Data too big for context -> RAG (relevant parts) · never just a bigger window (lost-in-the-middle)

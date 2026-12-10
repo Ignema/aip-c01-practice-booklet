@@ -1,0 +1,295 @@
+{
+ "widgets": [
+  {
+   "type": "text",
+   "x": 0,
+   "y": 0,
+   "width": 24,
+   "height": 2,
+   "properties": {
+    "markdown": "## Practice question generator\\nGenerator: `${GeneratorModelId}` \u00b7 judge (blind): `${JudgeModelId}` \u00b7 prompt versions served by AppConfig `prod`. Spend uses the per-1M token prices set as stack parameters."
+   }
+  },
+  {
+   "type": "metric",
+   "x": 0,
+   "y": 2,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "Estimated spend per hour (USD)",
+    "region": "${AWS::Region}",
+    "view": "timeSeries",
+    "stacked": true,
+    "period": 3600,
+    "metrics": [
+     [
+      {
+       "expression": "gi*${GeneratorPricePer1MInput}/1000000 + go*${GeneratorPricePer1MOutput}/1000000",
+       "label": "generator",
+       "id": "cg"
+      }
+     ],
+     [
+      {
+       "expression": "ji*${JudgePricePer1MInput}/1000000 + jo*${JudgePricePer1MOutput}/1000000",
+       "label": "judge",
+       "id": "cj"
+      }
+     ],
+     [
+      "AWS/Bedrock",
+      "InputTokenCount",
+      "ModelId",
+      "${GeneratorModelId}",
+      {
+       "id": "gi",
+       "stat": "Sum",
+       "visible": false
+      }
+     ],
+     [
+      "AWS/Bedrock",
+      "OutputTokenCount",
+      "ModelId",
+      "${GeneratorModelId}",
+      {
+       "id": "go",
+       "stat": "Sum",
+       "visible": false
+      }
+     ],
+     [
+      "AWS/Bedrock",
+      "InputTokenCount",
+      "ModelId",
+      "${JudgeModelId}",
+      {
+       "id": "ji",
+       "stat": "Sum",
+       "visible": false
+      }
+     ],
+     [
+      "AWS/Bedrock",
+      "OutputTokenCount",
+      "ModelId",
+      "${JudgeModelId}",
+      {
+       "id": "jo",
+       "stat": "Sum",
+       "visible": false
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "type": "metric",
+   "x": 8,
+   "y": 2,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "Tokens per model (5 min)",
+    "region": "${AWS::Region}",
+    "view": "timeSeries",
+    "period": 300,
+    "stat": "Sum",
+    "metrics": [
+     [
+      "AWS/Bedrock",
+      "InputTokenCount",
+      "ModelId",
+      "${GeneratorModelId}",
+      {
+       "label": "generator in"
+      }
+     ],
+     [
+      ".",
+      "OutputTokenCount",
+      ".",
+      ".",
+      {
+       "label": "generator out"
+      }
+     ],
+     [
+      "AWS/Bedrock",
+      "InputTokenCount",
+      "ModelId",
+      "${JudgeModelId}",
+      {
+       "label": "judge in"
+      }
+     ],
+     [
+      ".",
+      "OutputTokenCount",
+      ".",
+      ".",
+      {
+       "label": "judge out"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "type": "metric",
+   "x": 16,
+   "y": 2,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "Judge rejection rate (share of attempts)",
+    "region": "${AWS::Region}",
+    "view": "timeSeries",
+    "period": 300,
+    "yAxis": {
+     "left": {
+      "min": 0,
+      "max": 1
+     }
+    },
+    "metrics": [
+     [
+      "${MetricNamespace}",
+      "JudgeRejected",
+      {
+       "stat": "Average",
+       "label": "all versions"
+      }
+     ],
+     [
+      {
+       "expression": "SEARCH('{${MetricNamespace},GeneratorVersion} MetricName=\"JudgeRejected\"', 'Average', 300)",
+       "label": "by generator version",
+       "id": "byv"
+      }
+     ]
+    ],
+    "annotations": {
+     "horizontal": [
+      {
+       "label": "rollback threshold",
+       "value": 0.5
+      }
+     ]
+    }
+   }
+  },
+  {
+   "type": "metric",
+   "x": 0,
+   "y": 8,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "Invocation latency p90 (ms)",
+    "region": "${AWS::Region}",
+    "view": "timeSeries",
+    "period": 300,
+    "stat": "p90",
+    "metrics": [
+     [
+      "AWS/Bedrock",
+      "InvocationLatency",
+      "ModelId",
+      "${GeneratorModelId}",
+      {
+       "label": "generator"
+      }
+     ],
+     [
+      "AWS/Bedrock",
+      "InvocationLatency",
+      "ModelId",
+      "${JudgeModelId}",
+      {
+       "label": "judge"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "type": "metric",
+   "x": 8,
+   "y": 8,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "Errors and throttles (all models)",
+    "region": "${AWS::Region}",
+    "view": "timeSeries",
+    "period": 300,
+    "metrics": [
+     [
+      {
+       "expression": "SEARCH('{AWS/Bedrock,ModelId} MetricName=\"InvocationClientErrors\"', 'Sum', 300)",
+       "label": "client errors",
+       "id": "ce"
+      }
+     ],
+     [
+      {
+       "expression": "SEARCH('{AWS/Bedrock,ModelId} MetricName=\"InvocationServerErrors\"', 'Sum', 300)",
+       "label": "server errors",
+       "id": "se"
+      }
+     ],
+     [
+      {
+       "expression": "SEARCH('{AWS/Bedrock,ModelId} MetricName=\"InvocationThrottles\"', 'Sum', 300)",
+       "label": "throttles",
+       "id": "th"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "type": "metric",
+   "x": 16,
+   "y": 8,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "Judge score by generator version (avg)",
+    "region": "${AWS::Region}",
+    "view": "timeSeries",
+    "period": 300,
+    "yAxis": {
+     "left": {
+      "min": 0,
+      "max": 10
+     }
+    },
+    "metrics": [
+     [
+      {
+       "expression": "SEARCH('{${MetricNamespace},GeneratorVersion} MetricName=\"JudgeScore\"', 'Average', 300)",
+       "label": "v",
+       "id": "js"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "type": "log",
+   "x": 0,
+   "y": 14,
+   "width": 24,
+   "height": 6,
+   "properties": {
+    "title": "Who calls which model (needs invocation logging on)",
+    "region": "${AWS::Region}",
+    "view": "table",
+    "query": "SOURCE '/aws/bedrock/${AWS::StackName}-invocations' | fields modelId, identity.arn, input.inputTokenCount, output.outputTokenCount\n| stats count() as calls, sum(input.inputTokenCount) as in_tokens, sum(output.outputTokenCount) as out_tokens by modelId, identity.arn\n| sort calls desc"
+   }
+  }
+ ]
+}

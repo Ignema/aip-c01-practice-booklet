@@ -1,0 +1,7 @@
+Evaluation
+Objective metrics -> Automatic eval: accuracy, robustness (input sensitivity), toxicity
+Subjective, recurring, no humans -> LLM-as-a-judge + custom metric (tone)
+Experts judge before switching -> Human eval (work team, ≤2 models, custom metrics)
+Retrieval only vs. answers -> RAG eval: retrieve-only vs. retrieve-and-generate
+Block bad releases -> Pipeline quality gate on scores (CodePipeline / SFN)
+Custom dataset = JSONL in S3, ≤1,000 prompts/job, CORS for console jobs · order: metrics → dataset → test → gates → report.

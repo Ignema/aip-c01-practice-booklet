@@ -1,0 +1,7 @@
+Chunking: decide by symptom
+Missing context from the same section -> Hierarchical: match the child, return the parent
+Irrelevant / mixed text, splits mid-idea -> Semantic (buffer size, breakpoint percentile)
+Uniform prose -> Fixed-size + overlap
+Boundaries must follow markup, highly variable sizes -> Custom Lambda (transformation function, per-chunk metadata)
+Files already split -> No chunking
+Chunking, embedding model and vector store can't be changed after creation → new data source / KB + re-ingest.

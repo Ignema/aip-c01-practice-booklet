@@ -1,0 +1,11 @@
+Inference & cost
+Peak throttling, same model, no commitment -> Cross-Region inference (Geo profile if residency, else Global)
+Steady, guaranteed throughput -> Provisioned Throughput (fixed model units, no auto-scaling)
+Offline bulk, hours OK -> Batch (~50% cheaper)
+Long static prefix repeated (doc + follow-ups) -> Prompt caching (cachePoint). The model still generates
+Rephrased FAQs -> Semantic cache: embed → MemoryDB → return stored answer
+Mixed simple/complex, same family -> Intelligent prompt routing
+Cross-family, or complexity unknown -> Cascading (small model triages, escalates)
+Narrow task, big-model quality, small price -> Distillation (same family, invocation logs as data)
+Long chat histories cost too much -> Prune + summarize with a small text model · maxTokens = output only
+Imported model cold start (ModelNotReadyException) -> Keep-warm ping + exponential backoff

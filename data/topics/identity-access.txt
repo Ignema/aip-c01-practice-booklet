@@ -1,0 +1,10 @@
+Identity & access
+Employees → AWS accounts, existing IdP -> IAM Identity Center (permission sets). Per-account IAM SAML also valid
+App end users → temporary AWS creds -> Cognito (user pool groups → IAM roles)
+Who can call an AgentCore agent -> AgentCore Identity inbound (JWT: discovery URL + audience)
+Agent acts in SaaS as the user -> AgentCore Identity outbound OAuth (on-behalf-of, no superuser keys)
+Cross-account access -> Role + trust policy + AssumeRole (session tags for user identity) or a resource-based policy
+Org-wide ceiling -> SCP: never grants · RCP: not Bedrock · permissions boundary: caps only
+Private path to Bedrock -> Interface endpoints: bedrock-runtime, bedrock-agent-runtime… (gateway = S3/DynamoDB only)
+Column / row access on a data lake -> Lake Formation (LF-Tags)
+Client uploads to S3 -> Presigned URL

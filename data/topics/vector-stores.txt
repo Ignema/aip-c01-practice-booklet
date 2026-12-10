@@ -1,0 +1,8 @@
+Vector stores: decide by query pattern
+Infrequent queries, cheapest, serverless -> S3 Vectors (semantic only, no hybrid)
+Constant / peak load, low latency, hybrid search, billions -> OpenSearch (Serverless bills a minimum OCU 24/7)
+Must JOIN vectors with live transactional rows -> Aurora pgvector ("already on Postgres" alone is not enough)
+Single-digit-ms vector lookups, semantic cache -> MemoryDB
+Relationships across documents (multi-hop) -> Neptune Analytics (GraphRAG)
+Managed enterprise search with document ACLs -> Kendra: standalone search service, not a KB vector store option
+DynamoDB "vector support" -> Doesn't exist (zero-ETL → OpenSearch)

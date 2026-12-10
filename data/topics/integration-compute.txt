@@ -1,0 +1,11 @@
+Integration & compute
+Tokens shown as generated -> ConverseStream / InvokeModelWithResponseStream
+Browser streaming -> API GW WebSocket + Lambda postToConnection (execute-api:ManageConnections) + DynamoDB connection IDs + TTL
+User waiting vs. bursts / resilience -> No queue vs. SQS buffer + DLQ
+S3 upload → Step Functions -> S3 → EventBridge → state machine (notifications can't target SFN)
+Long / async jobs (BDA polling) -> Standard SFN (1 yr) + Wait/Choice · Express = 5 min
+Change model / routing without redeploy -> AppConfig (flags, gradual rollout, alarm rollback)
+Slow dependency: fallback + auto-resume -> Circuit breaker (SFN + DynamoDB state)
+Transient throttling -> Exponential backoff + jitter (never linear or fixed)
+Customer tiers, protect one endpoint -> API GW usage plans + method throttling (REST: caching, mapping templates)
+Stateful, large model in memory, persistent socket -> ECS Fargate (Lambda: 15 min, 10 GB, sync 6 MB, stream 20 MB)

@@ -1,0 +1,6 @@
+.build/
+ui/config.js
+__pycache__/
+*.tmp*
+docs/demo/demo.html
+docs/demo/sample-data.js

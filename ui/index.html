@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://*.execute-api.__REGION__.amazonaws.com https://cognito-idp.__REGION__.amazonaws.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>AIP-C01 · Practice Booklet</title>
+<meta name="description" content="AIP-C01 practice questions drafted by __GENERATOR__ and reviewed blind by __JUDGE__.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AIP-C01 Practice Booklet">
+<meta property="og:title" content="AIP-C01 · Practice Booklet">
+<meta property="og:description" content="Exam-style questions drafted by one model and reviewed blind by another. Rounds, synced progress.">
+<meta property="og:url" content="__SITE_URL__/">
+<meta property="og:image" content="__SITE_URL__/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="AIP-C01 Practice Booklet: exam booklet cover with A–D answer bubbles and a reviewed stamp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AIP-C01 · Practice Booklet">
+<meta name="twitter:image" content="__SITE_URL__/og.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="sheet">
+  <header class="masthead">
+    <div class="mast-left">
+      <div class="kicker">AWS Certified Generative AI Developer – Professional</div>
+      <h1>AIP-C01 <em>Practice Booklet</em></h1>
+    </div>
+    <div class="mast-right">
+      <div class="form-id">FORM <span id="form-id">—</span></div>
+      <div class="byline">Drafted by __GENERATOR__ · reviewed blind by __JUDGE__</div>
+      <button id="logout" class="link hidden" type="button">Sign out <span id="who"></span></button>
+    </div>
+  </header>
+
+  <!-- LOGIN -->
+  <section id="login-view" class="panel narrow hidden">
+    <h2>Candidate sign-in</h2>
+    <p class="hint">Accounts are created by the proctor. First sign-in asks for a new password.</p>
+    <form id="login-form" autocomplete="on">
+      <label>Username <input id="username" name="username" autocomplete="username" required></label>
+      <label>Password <input id="password" name="password" type="password" autocomplete="current-password" required></label>
+      <div id="newpw-wrap" class="hidden">
+        <label>New password <input id="newpw" type="password" autocomplete="new-password" minlength="8"></label>
+        <p class="hint">8+ characters with upper, lower, number and symbol.</p>
+      </div>
+      <button class="primary" type="submit" id="login-btn">Sign in</button>
+      <p id="login-err" class="err" role="alert"></p>
+    </form>
+  </section>
+
+  <!-- MAIN -->
+  <section id="main-view" class="hidden">
+    <nav class="topics" id="topics" aria-label="Topics"></nav>
+
+    <div class="grid">
+      <aside class="panel side">
+        <h2 id="topic-title">Pick a topic</h2>
+        <dl class="stats">
+          <div><dt>In bank</dt><dd id="stat-bank">0</dd></div>
+          <div><dt>Seen</dt><dd id="stat-done">0</dd></div>
+          <div><dt>Session</dt><dd id="stat-score">—</dd></div>
+        </dl>
+
+        <div class="round">
+          <div class="round-row">
+            <label>Round size
+              <select id="round-size"><option value="10">10</option><option value="20">20</option><option value="all">All</option></select>
+            </label>
+            <label>Questions from
+              <select id="round-mode">
+                <option value="first">Unseen first</option>
+                <option value="unseen">Unseen only</option>
+                <option value="missed">Missed only</option>
+              </select>
+            </label>
+          </div>
+          <p class="hint">Progress syncs to your account.</p>
+          <p class="reset">Reset progress: <button id="reset-topic" class="link" type="button">this topic</button> · <button id="reset-all" class="link" type="button">all topics</button></p>
+          <p id="sync-note" class="sync-note" role="status"></p>
+        </div>
+
+        <div class="gen">
+          <h3>Print new questions</h3>
+          <div class="gen-row">
+            <label for="gen-count">How many</label>
+            <select id="gen-count"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+            <button id="gen-btn" class="primary" type="button" disabled>Generate</button>
+          </div>
+          <ol id="gen-log" class="gen-log" aria-live="polite"></ol>
+        </div>
+      </aside>
+
+      <article class="panel question" id="q-panel">
+        <div class="empty" id="q-empty">
+          <p class="big">No questions yet.</p>
+          <p>Choose a topic above, then generate a few. Each one is drafted, solved blind by a second model, and only kept if both agree.</p>
+        </div>
+
+        <div id="q-end" class="empty hidden">
+          <p class="big">End of round.</p>
+          <p id="end-score" class="end-score"></p>
+          <p id="end-note"></p>
+          <div class="end-actions">
+            <button id="retry-btn" class="primary" type="button">Retry missed</button>
+            <button id="restart-btn" class="ghost" type="button">Next round</button>
+          </div>
+          <p class="hint">Or generate new questions on the left.</p>
+        </div>
+
+        <div id="q-body" class="hidden">
+          <div class="q-meta">
+            <span id="q-num" class="mono"></span>
+            <span id="q-stamp" class="stamp"></span>
+          </div>
+          <p id="q-stem" class="stem"></p>
+          <p id="q-choose" class="choose mono"></p>
+          <ol id="q-options" class="options"></ol>
+          <div id="q-reveal" class="reveal hidden">
+            <p id="q-verdict" class="verdict"></p>
+            <p id="q-expl" class="expl"></p>
+          </div>
+          <div class="q-actions">
+            <button id="check-btn" class="primary" type="button" disabled>Check answer</button>
+            <button id="next-btn" class="ghost" type="button">Next question →</button>
+            <button id="end-btn" class="link" type="button">End round</button>
+            <span class="keys mono">A–G select · Enter check / next</span>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <footer class="foot mono">practice booklet · questions are AI-generated, verify against AWS docs</footer>
+</div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

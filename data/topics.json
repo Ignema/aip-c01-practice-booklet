@@ -1,0 +1,67 @@
+[
+ {
+  "id": "agents",
+  "title": "Agents",
+  "group": "Cheat sheet"
+ },
+ {
+  "id": "chunking",
+  "title": "Chunking",
+  "group": "Cheat sheet"
+ },
+ {
+  "id": "customization",
+  "title": "Customization",
+  "group": "Cheat sheet"
+ },
+ {
+  "id": "data-processing",
+  "title": "Data processing",
+  "group": "Cheat sheet"
+ },
+ {
+  "id": "evaluation",
+  "title": "Evaluation",
+  "group": "Cheat sheet"
+ },
+ {
+  "id": "guardrails",
+  "title": "Guardrails",
+  "group": "Cheat sheet"
+ },
+ {
+  "id": "identity-access",
+  "title": "Identity access",
+  "group": "Cheat sheet"
+ },
+ {
+  "id": "inference-cost",
+  "title": "Inference cost",
+  "group": "Cheat sheet"
+ },
+ {
+  "id": "integration-compute",
+  "title": "Integration compute",
+  "group": "Cheat sheet"
+ },
+ {
+  "id": "logging-monitoring",
+  "title": "Logging monitoring",
+  "group": "Cheat sheet"
+ },
+ {
+  "id": "retrieval-levers",
+  "title": "Retrieval levers",
+  "group": "Cheat sheet"
+ },
+ {
+  "id": "sagemaker",
+  "title": "Sagemaker",
+  "group": "Cheat sheet"
+ },
+ {
+  "id": "vector-stores",
+  "title": "Vector stores",
+  "group": "Cheat sheet"
+ }
+]
