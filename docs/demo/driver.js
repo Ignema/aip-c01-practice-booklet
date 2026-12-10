@@ -24,6 +24,11 @@
     const rects = { stem: r($("q-stem")), check: r($("check-btn")), next: r($("next-btn")), expl: r($("q-reveal")), key: cur().answer, wrong: wrong(cur()) };
     for (const b of document.querySelectorAll(".opt")) rects["opt-" + b.dataset.letter] = r(b);
     const pre = document.createElement("pre"); pre.id = "rects"; pre.hidden = true; pre.textContent = JSON.stringify(rects); document.body.appendChild(pre);
+  } else if (scene === "share") {
+    // ?scene=share&reveal=1  -> exposes the copy-as-text and copy-as-PNG output for checking
+    if (p.get("reveal") === "1") { pick(wrong(cur())); check(); }
+    const blob = await questionPng(); const url = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+    for (const [id, v] of [["share-txt", questionText()], ["share-png", url]]) { const pre = document.createElement("pre"); pre.id = id; pre.hidden = true; pre.textContent = v; document.body.appendChild(pre); }
   } else if (scene === "end") {
     state.order.forEach((q, i) => { pick(i === 2 ? wrong(q) : q.answer); check(); next(); });
   } else if (scene === "generate") {

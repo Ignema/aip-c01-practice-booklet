@@ -350,6 +350,122 @@ async function generate() {
   }
 }
 
+// ---------- share: copy question as text / PNG (pre-answer: question only; post-answer: marks + key + explanation) ----------
+function shareData() {
+  const q = state.order[state.idx];
+  const letters = LETTERS.filter((l) => l in q.options);
+  return { q, letters, revealed: state.checked, picked: new Set(state.picked || []), key: q.answer.split(","),
+           source: q.source === "bank" ? `Bank · ${q.bankId}` : `Reviewed · ${q.judgeScore}/10`,
+           topic: TOPIC_TITLES[state.topic] || state.topic };
+}
+
+function questionText() {
+  const d = shareData(), need = d.key.length;
+  const out = [`AIP-C01 practice · ${d.topic} · ${d.source}`, "", d.q.stem];
+  if (need > 1) out.push(`(Choose ${need})`);
+  out.push("", ...d.letters.map((l) => `${l}. ${d.q.options[l]}`));
+  if (d.revealed) {
+    const mine = [...d.picked].sort().join(", ");
+    out.push("", `Answer: ${d.key.join(", ")}` + (mine && mine !== [...d.key].sort().join(", ") ? `  (marked: ${mine})` : ""), "", d.q.explanation);
+  }
+  return out.join("\n");
+}
+
+function questionPng() {
+  const d = shareData(), need = d.key.length;
+  const W = 1080, P = 56, IN = W - 2 * P, S = 2;
+  const C = { paper: "#f4efe4", card: "#fbf8f1", ink: "#1d1b17", ink2: "#5b554a", rule: "#cfc5b0", accent: "#c8401e", ok: "#2f6b3a" };
+  const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif', MONO = '"Cascadia Mono", Consolas, monospace';
+  const cv = document.createElement("canvas"), ctx = cv.getContext("2d");
+  const wrap = (text, font, width) => {
+    ctx.font = font; const lines = [];
+    for (const para of String(text).split("\n")) {
+      let line = "";
+      for (const w of para.split(/\s+/).filter(Boolean)) {
+        const t = line ? line + " " + w : w;
+        if (ctx.measureText(t).width > width && line) { lines.push(line); line = w; } else line = t;
+      }
+      lines.push(line);
+    }
+    return lines;
+  };
+  const F = { kick: `600 15px ${MONO}`, stamp: `700 15px ${MONO}`, stem: `25px ${SERIF}`, opt: `21px ${SERIF}`, bub: `700 16px ${MONO}`,
+              verdict: `700 16px ${MONO}`, expl: `19px ${SERIF}`, foot: `14px ${MONO}` };
+  // layout pass
+  const stem = wrap(d.q.stem, F.stem, IN), opts = d.letters.map((l) => wrap(d.q.options[l], F.opt, IN - 64));
+  const expl = d.revealed ? wrap(d.q.explanation, F.expl, IN - 24) : [];
+  let H = P + 30 + 26 + stem.length * 36 + (need > 1 ? 34 : 0) + 18;
+  for (const o of opts) H += Math.max(44, o.length * 29 + 18) + 10;
+  if (d.revealed) H += 26 + 34 + expl.length * 27 + 10;
+  H += 52 + P;
+  cv.width = W * S; cv.height = H * S; ctx.scale(S, S);
+  // draw
+  ctx.fillStyle = C.paper; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = C.card; ctx.strokeStyle = C.rule; ctx.lineWidth = 1.5;
+  ctx.fillRect(P / 2, P / 2, W - P, H - P); ctx.strokeRect(P / 2, P / 2, W - P, H - P);
+  ctx.textBaseline = "alphabetic"; let y = P + 22;
+  ctx.font = F.kick; ctx.fillStyle = C.ink2; ctx.fillText(`AIP-C01 PRACTICE BOOKLET · ${d.topic.toUpperCase()}`.slice(0, 70), P, y);
+  ctx.font = F.stamp; const sw = ctx.measureText(d.source.toUpperCase()).width;
+  ctx.strokeStyle = d.q.source === "bank" ? "#2d5a87" : C.ok; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 2;
+  ctx.strokeRect(W - P - sw - 18, y - 17, sw + 18, 26); ctx.fillText(d.source.toUpperCase(), W - P - sw - 9, y + 1);
+  y += 22; ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(P, y); ctx.lineTo(W - P, y); ctx.stroke();
+  y += 40; ctx.font = F.stem; ctx.fillStyle = C.ink;
+  for (const l of stem) { ctx.fillText(l, P, y); y += 36; }
+  if (need > 1) { ctx.font = F.verdict; ctx.fillStyle = C.accent; ctx.fillText(`CHOOSE ${need}`, P, y); y += 34; }
+  y += 8;
+  d.letters.forEach((L, i) => {
+    const lines = opts[i], h = Math.max(44, lines.length * 29 + 18);
+    const right = d.revealed && d.key.includes(L), wrongPick = d.revealed && !right && d.picked.has(L);
+    if (right || wrongPick) {
+      ctx.fillStyle = right ? "rgba(47,107,58,.09)" : "rgba(200,64,30,.08)"; ctx.strokeStyle = right ? C.ok : C.accent; ctx.lineWidth = 1.5;
+      ctx.fillRect(P - 10, y - 6, IN + 20, h); ctx.strokeRect(P - 10, y - 6, IN + 20, h);
+    }
+    const cx = P + 18, cy = y + 16;
+    ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+    if (right || wrongPick) { ctx.fillStyle = right ? C.ok : C.accent; ctx.fill(); } else { ctx.strokeStyle = C.ink; ctx.lineWidth = 1.6; ctx.stroke(); }
+    ctx.font = F.bub; ctx.fillStyle = right || wrongPick ? "#fff" : C.ink; ctx.textAlign = "center"; ctx.fillText(L, cx, cy + 6); ctx.textAlign = "left";
+    ctx.font = F.opt; ctx.fillStyle = C.ink; let ly = y + 22;
+    for (const l of lines) { ctx.fillText(l, P + 52, ly); ly += 29; }
+    y += h + 10;
+  });
+  if (d.revealed) {
+    y += 16; const mine = [...d.picked].sort().join(" + "), ok = mine === [...d.key].sort().join(" + ");
+    ctx.fillStyle = C.ink; ctx.fillRect(P, y - 4, 3, expl.length * 27 + 44);
+    ctx.font = F.verdict; ctx.fillStyle = ok ? C.ok : C.accent;
+    ctx.fillText(ok ? `ANSWER — ${d.key.join(" + ")}` : `ANSWER — ${d.key.join(" + ")}   (MARKED ${mine || "—"})`, P + 20, y + 16); y += 44;
+    ctx.font = F.expl; ctx.fillStyle = "#2f2c26";
+    for (const l of expl) { ctx.fillText(l, P + 20, y); y += 27; }
+    y += 10;
+  }
+  y += 22; ctx.strokeStyle = C.rule; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(P, y); ctx.lineTo(W - P, y); ctx.stroke();
+  ctx.font = F.foot; ctx.fillStyle = C.ink2; ctx.textAlign = "center";
+  ctx.fillText(d.q.source === "bank" ? "practice booklet · study-group question bank" : "practice booklet · AI-generated, reviewed blind · verify against AWS docs", W / 2, y + 26);
+  ctx.textAlign = "left";
+  return new Promise((res) => cv.toBlob(res, "image/png"));
+}
+
+function flash(btn, text) {
+  const old = btn.dataset.label || btn.textContent; btn.dataset.label = old;
+  btn.textContent = text; setTimeout(() => { btn.textContent = old; }, 1600);
+}
+
+async function copyText(btn) {
+  try { await navigator.clipboard.writeText(questionText()); flash(btn, "Copied ✓"); }
+  catch { flash(btn, "Copy failed"); }
+}
+
+async function copyImage(btn) {
+  const blob = await questionPng();
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    flash(btn, "Copied ✓");
+  } catch {   // no image clipboard (some Firefox/Safari setups): download instead
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = `question-${state.topic}-${state.idx + 1}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    flash(btn, "Saved PNG ✓");
+  }
+}
+
 // ---------- boot ----------
 function start() {
   const t = session.get();
@@ -375,6 +491,8 @@ $("logout").addEventListener("click", signOut);
 $("check-btn").addEventListener("click", check);
 $("next-btn").addEventListener("click", next);
 $("gen-btn").addEventListener("click", generate);
+$("copy-txt").addEventListener("click", (e) => copyText(e.currentTarget));
+$("copy-png").addEventListener("click", (e) => copyImage(e.currentTarget));
 $("retry-btn").addEventListener("click", () => startRound(shuffle([...state.missed])));
 $("restart-btn").addEventListener("click", () => startRound(buildRound()));
 $("end-btn").addEventListener("click", endRound);

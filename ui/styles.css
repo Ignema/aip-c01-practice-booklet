@@ -151,3 +151,8 @@ button { font: inherit; cursor: pointer; }
 .choose { color: var(--accent); margin: -10px 0 12px; min-height: 0; }
 .choose:empty { display: none; }
 .expl { white-space: pre-line; }
+
+/* share buttons */
+.q-meta { gap: 12px; }
+.share { margin-left: auto; margin-right: 14px; font-size: 12px; color: var(--ink-2); }
+.share .link { margin: 0; font-family: var(--mono); font-size: 12px; }
