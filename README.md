@@ -123,3 +123,7 @@ docs/demo/               mock API + scene driver used by tools/make_screenshots.
 ```
 
 Questions are AI-generated: verify anything surprising against the AWS documentation.
+
+## Credits
+
+Built by Yassir Douslimi with [Claude Code](https://claude.com/claude-code) as a pair-programming partner (design, code, tests and the README media). Architecture diagram uses the official [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/).
